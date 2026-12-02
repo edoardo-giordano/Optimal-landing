@@ -13,7 +13,7 @@ dependencies = ["torch", "numpy", "scipy", "matplotlib", "pyyaml"]
 dev = ["pytest", "ruff", "pre-commit"]
 
 [tool.hatch.build.targets.wheel]
-packages = ["src"]   # serve perché il nome del pacchetto è diverso da quello del progetto
+packages = ["src/pinn_landing"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
