@@ -8,7 +8,7 @@ def calculate_c1c2_1D(y0, y_dot0, t_f, g=1.62):
     This function calculates the analytical coefficients for the 1D optimal linear problem: 
     state: y, y_dot
     final time: locked
-    control: u (thrust T)
+    control: u (acceleration due to thrust T)
 
     INPUT: y(t0) [m], y_dot(t0) [m/s], t_f [s], g [m/s^2] (gravitational acceleration)
     OUTPUT: c1, c2 for the optimal problem
@@ -85,7 +85,7 @@ def calculate_H(u, y_dot, lambda_y, lambda_ydot, g=1.62):
     System's Hamiltonian H
     
     INPUT:
-    u: np.array, control [N]
+    u: np.array, control [m/s^2]
     y_dot: np.array, velocity state [m/s]
     lambda_y, lmbda_ydot: np.array, co-states [ ]
     
@@ -106,7 +106,7 @@ def is_feasible(y, u, tol=1e-9):
     
     INPUT:
     y: np.array - vertical position [m] 
-    u: np.array - control [N]
+    u: np.array - control [m/s^2]
     tol: float - tolerance
     
     OUTPUT: 
