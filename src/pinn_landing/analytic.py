@@ -33,7 +33,7 @@ def calculate_solution(y0, y_dot0, t_f, g=1.62):
     OUTPUT: 
     y(t), y_dot(t), u(t), lambda_y(t), lambda_y_dot(t), u(t), H(t): np.array
     ''' 
-    n_grid = 2000                                                                               # trajectory grid (len of the vectors)
+    n_grid = 2001                                                                               # trajectory grid (len of the vectors)
 
     c1, c2 = calculate_c1c2_1D(y0, y_dot0, t_f, g)
 
