@@ -43,3 +43,39 @@ class PINN(nn.Module):
         """
         x = self.layers(x)
         return x    
+
+def compute_outputs_and_derivatives(model, tau:torch.Tensor):
+    '''
+    This function computes the outputs and derivatives of the model.
+    The function is outside the PINN class to be reusable.
+
+    INPUT:
+    model: a neural network model
+    tau: (N,1) tensor input
+
+    OUTPUT:
+    outputs: eta, etadot, lambda_eta, lambda_etadot → (N,1)
+    derivatives: outputs derivatives wrt tau → (N,1)
+    '''
+
+    tau = tau.detach().requires_grad_(True)                     # make a copy
+    out = model(tau)                                            # (N,4) output  
+
+    names = ["eta", "etadot", "lambda_eta", "lambda_etadot"]
+
+    out_dict = {}
+    for i, name in enumerate(names):
+        out_dict[name] = out[:, i:i+1]
+    
+    deriv_dict = {}
+
+    # Compute the derivatives N of out(i) wrt tau.
+    for i, name in enumerate(names):
+        der = torch.autograd.grad(out[:, i],                                # function to be derived                 
+                                tau,                                        # independent variable
+                                grad_outputs=torch.ones_like(out[:, i]),    # dimension (N,)
+                                create_graph=True                           # creates a computational graph 
+                                )[0]                                        # autograd.grad returns a tuple, only the first element is needed
+        deriv_dict[f"d{name}"] = der
+
+    return out_dict, deriv_dict

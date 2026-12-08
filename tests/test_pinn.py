@@ -5,7 +5,7 @@
 import pytest
 import torch 
 import torch.nn as nn
-from pinn_landing.pinn import PINN
+from pinn_landing.pinn import PINN, compute_outputs_and_derivatives
 
 combinations = [
     (2, 16),
@@ -68,3 +68,55 @@ def test_derivability():
     grad.sum().backward()
     assert any(p.grad is not None and p.grad.abs().max() > 0
             for p in pinn_model.parameters())
+
+
+def test_compute_out_der_shape():
+
+    torch.manual_seed(0)
+    N = 50
+    
+    tau = torch.linspace(0,1,N).reshape(-1,1)      # (N,1) N = 50
+    pinn_model = PINN(3, 64)
+
+    out_dict, der_dict = compute_outputs_and_derivatives(pinn_model, tau)
+
+    for name in out_dict.keys():
+        assert out_dict[name].shape == (N, 1)
+
+    for name in der_dict.keys():
+        assert der_dict[name].shape == (N, 1)
+
+
+def fake_model(tau):
+
+    # Fake model for the next test. Output.shape = (N,4)
+    return torch.cat(
+        [tau**2, torch.sin(tau), tau**3, 0 * tau + 1],
+        dim=1,
+    )                                   # (N, 4)
+
+def test_compute_out_der_fake_model():
+    '''
+    Test with a fake model to assert that the function compute_outputs_and_derivatives returns
+    the analytical solution:
+    Output:                     Derivatives:
+        tau**2                          2*tau
+        sin(tau)                        cos(tau)
+        3*tau**2                        3*tau**2
+        0*tau + 1                       0
+        
+    '''
+    N = 50
+    tau = torch.linspace(0, 1, N).reshape(-1, 1)
+
+    out_dict, der_dict = compute_outputs_and_derivatives(fake_model, tau)
+
+    # values of the outputs
+    torch.testing.assert_close(out_dict["eta"], tau**2)
+    torch.testing.assert_close(out_dict["etadot"], torch.sin(tau))
+
+    # analytical derivatives
+    torch.testing.assert_close(der_dict["deta"], 2 * tau)
+    torch.testing.assert_close(der_dict["detadot"], torch.cos(tau))
+    torch.testing.assert_close(der_dict["dlambda_eta"], 3 * tau**2)
+    torch.testing.assert_close(der_dict["dlambda_etadot"], torch.zeros(N, 1))
