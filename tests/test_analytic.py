@@ -5,20 +5,13 @@
 import pytest
 import numpy as np
 from scipy.integrate import quad
-
 from pinn_landing.analytic import (
     calculate_c1c2_1D,
     calculate_cost_J,
     calculate_solution,
     u_optimal_fnc,
 )
-
-#### Cases for multiple tests (@pytest.mark.parametrize)
-cases = [
-    (1000.0, -50.0, 40.0, 1.62),  # constant thrust case
-    (1000.0, -30.0, 40.0, 1.62),
-    (500.0, -20.0, 30.0, 1.62),
-]
+from tests.cases import cases
 
 #### Test for c1 and c2 on a specific case
 

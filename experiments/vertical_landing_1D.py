@@ -1,6 +1,5 @@
 ## Script for the 1D vertical landing problem
 
-import numpy as np
 
 class Vertical1DEnergy():
 

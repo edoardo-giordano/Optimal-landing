@@ -4,14 +4,7 @@ import pytest
 import numpy as np
 from experiments.vertical_landing_1D import Vertical1DEnergy
 from pinn_landing.analytic import calculate_solution
-
-params = "y0, y_dot0, t_f, g"           # [m], [m/s], [s], [m/s^2]
-
-cases = [
-    (1000, -50, 40, 1.62),
-    (1000.0, -30.0, 40.0, 1.62),
-    (500.0, -20.0, 30.0, 1.62),
-]
+from tests.cases import params, cases
 
 @pytest.mark.parametrize(params, cases)
 def test_bcs(y0, y_dot0, t_f, g):

@@ -6,12 +6,9 @@ import pytest
 import torch 
 import torch.nn as nn
 from pinn_landing.pinn import PINN, compute_outputs_and_derivatives
-
-combinations = [
-    (2, 16),
-    (3, 64),
-    (4, 32)
-]
+from pinn_landing.train import loss_function
+from experiments.vertical_landing_1D import Vertical1DEnergy
+from tests.cases import params, combinations, cases
 
 # Test for output shape
 
@@ -120,3 +117,54 @@ def test_compute_out_der_fake_model():
     torch.testing.assert_close(der_dict["detadot"], torch.cos(tau))
     torch.testing.assert_close(der_dict["dlambda_eta"], 3 * tau**2)
     torch.testing.assert_close(der_dict["dlambda_etadot"], torch.zeros(N, 1))
+
+def make_exact_model(problem):
+    """
+    Fake model returning the exact dimensionless solution, shape (N, 4).
+    """
+    v0, gh = problem.eta_dot_0, problem.g_adim
+    a = 12 + 6 * v0
+    c0 = -6 - 4 * v0
+    b = -c0 - gh
+
+    def model(tau):
+        eta = 1 + v0 * tau + c0 * tau**2 / 2 + a * tau**3 / 6
+        etadot = v0 + c0 * tau + a * tau**2 / 2
+        lam_eta = a + 0 * tau          # constant, but still tied to tau for autograd
+        lam_etadot = b - a * tau
+        return torch.cat([eta, etadot, lam_eta, lam_etadot], dim=1)
+
+    return model
+
+
+@pytest.mark.parametrize(params, cases)
+def test_loss_exact_solution(y0, y_dot0, t_f, g):
+
+    p = Vertical1DEnergy(y0, y_dot0, t_f, g)
+    model = make_exact_model(p)
+    tau = torch.linspace(0, 1, 101, dtype=torch.float64).reshape(-1, 1)
+
+    loss, terms = loss_function(model, p, tau, bc_weight=10.0)
+
+    assert loss.item() < 1e-20
+    for name, value in terms.items():
+        assert value < 1e-20, name
+
+
+@pytest.mark.parametrize(params, cases)
+def test_loss_sensitivity(y0, y_dot0, t_f, g):
+
+    p = Vertical1DEnergy(y0, y_dot0, t_f, g)
+    exact = make_exact_model(p)
+
+    def wrong_model(tau):
+        out = exact(tau)
+        shift = torch.tensor([0.0, 0.1, 0.0, 0.0], dtype=out.dtype)
+        return out + shift             # etadot + 0.1
+
+    tau = torch.linspace(0, 1, 101, dtype=torch.float64).reshape(-1, 1)
+    loss, terms = loss_function(wrong_model, p, tau, bc_weight=10.0)
+
+    assert terms["ode_eta"] == pytest.approx(0.01, rel=1e-6)   # eta' - (etadot + 0.1) = -0.1
+    assert terms["ode_etadot"] < 1e-20                         # unaffected
+    assert terms["loss_BC"] > 1e-3                             # BC on etadot broken
