@@ -4,7 +4,7 @@
 
 import torch
 from pinn_landing.pinn import PINN, compute_outputs_and_derivatives
-from experiments.vertical_landing_1D import Vertical1DEnergy
+from pinn_landing.problems.vertical_landing_1D import Vertical1DEnergy
 
 # Loss function
 
@@ -61,3 +61,54 @@ def loss_function(model, problem:Vertical1DEnergy, tau, bc_weight):
     terms["loss_total"] = total_loss.item()
 
     return total_loss, terms
+
+
+def train_adam(model, problem, tau, n_steps, lr, bc_weight):
+    '''
+    Pipeline for ADAM optimiser
+    '''
+
+    optimizer = torch.optim.Adam(model.parameters(), lr=lr)
+    history = []
+
+    for step in range(n_steps):
+        optimizer.zero_grad()
+        loss, terms = loss_function(model, problem, tau, bc_weight)
+        loss.backward()
+        optimizer.step()
+        history.append(terms)
+
+    return history
+
+
+def train_lbfgs(model, problem, tau, n_steps, bc_weight, history_size=50):
+    '''
+    Pipeline for L-GBFS optimiser
+    '''
+    
+    optimizer = torch.optim.LBFGS(
+        model.parameters(),
+        lr=1.0,
+        max_iter=20,                   # internal iterations per .step()
+        history_size=history_size,
+        line_search_fn="strong_wolfe",
+        tolerance_grad=1e-12,
+        tolerance_change=1e-14,
+    )
+    
+    history = []
+    last = {}
+
+    # For L-GBFS optimiser a closure is needed
+    def closure():
+        optimizer.zero_grad()
+        loss, terms = loss_function(model, problem, tau, bc_weight)
+        loss.backward()
+        last["terms"] = terms          # keep the terms of the last evaluation
+        return loss
+
+    for _ in range(n_steps):
+        optimizer.step(closure)
+        history.append(last["terms"])
+
+    return history

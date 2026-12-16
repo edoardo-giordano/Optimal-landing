@@ -7,7 +7,7 @@ import torch
 import torch.nn as nn
 from pinn_landing.pinn import PINN, compute_outputs_and_derivatives
 from pinn_landing.train import loss_function
-from experiments.vertical_landing_1D import Vertical1DEnergy
+from pinn_landing.problems.vertical_landing_1D import Vertical1DEnergy
 from tests.cases import params, combinations, cases
 
 # Test for output shape

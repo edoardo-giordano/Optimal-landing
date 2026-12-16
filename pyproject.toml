@@ -7,7 +7,7 @@ name = "Optimal-landing"
 version = "0.1.0"
 description = "PINNs for indirect optimal control of planetary landing"
 requires-python = ">=3.10"
-dependencies = ["torch", "numpy", "scipy", "matplotlib", "pyyaml"]
+dependencies = ["torch", "numpy", "scipy", "matplotlib", "pyyaml", "ipykernel"]
 
 [project.optional-dependencies]
 dev = ["pytest", "ruff", "pre-commit"]

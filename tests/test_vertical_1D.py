@@ -2,7 +2,7 @@
 
 import pytest
 import numpy as np
-from experiments.vertical_landing_1D import Vertical1DEnergy
+from pinn_landing.problems.vertical_landing_1D import Vertical1DEnergy
 from pinn_landing.analytic import calculate_solution
 from tests.cases import params, cases
 
